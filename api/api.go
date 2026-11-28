@@ -61,12 +61,15 @@ func NewWorld(opt Options) (*World, error) {
 }
 
 // AddBody 加入一个圆，静态体质量为负时按静态处理。
+// 动态体按实心圆盘计算转动惯量 I = m r² / 2。
 func (w *World) AddBody(pos Vec2, radius, mass float64) int {
 	b := Body{Pos: pos, Radius: radius, Mass: mass}
 	if mass <= 0 {
 		b.Static = true
 	} else {
 		b.InvMass = 1 / mass
+		b.Inertia = 0.5 * mass * radius * radius
+		b.InvInertia = 1 / b.Inertia
 	}
 	w.Bodies = append(w.Bodies, b)
 	return len(w.Bodies) - 1
@@ -80,14 +83,14 @@ func Step(w *World, opt Options, dt float64) (int, error) {
 	return solver.Step(&w.World, dt, opt.Iterations, opt.Restitution, opt.Friction), nil
 }
 
-// Kinetic 返回总动能。
+// Kinetic 返回总动能，含转动动能。
 func Kinetic(w *World) float64 {
 	sum := 0.0
 	for _, b := range w.Bodies {
 		if b.Static {
 			continue
 		}
-		sum += 0.5 * b.Mass * b.Vel.Dot(b.Vel)
+		sum += 0.5*b.Mass*b.Vel.Dot(b.Vel) + 0.5*b.Inertia*b.AngVel*b.AngVel
 	}
 	return sum
 }

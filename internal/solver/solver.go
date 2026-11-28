@@ -1,4 +1,4 @@
-// Package solver 做顺序冲量求解，只处理法向与切向摩擦。
+// Package solver 做顺序冲量求解，处理法向、切向摩擦与旋转。
 package solver
 
 import (
@@ -29,58 +29,93 @@ func Step(w *model.World, dt float64, iters int, restitution, friction float64) 
 			resolve(w, c, restitution, friction)
 		}
 	}
+	// 位置修正每步一次，只处理一半穿透，避免抖动；
+	// 保留 1e-8 的残余穿透（slop），防止静态接触被修正到恰好分离而丢失。
+	for _, c := range contacts {
+		a := &w.Bodies[c.A]
+		b := &w.Bodies[c.B]
+		invSum := a.InvMass + b.InvMass
+		if invSum <= 0 {
+			continue
+		}
+		depth := c.Depth - 1e-8
+		if depth <= 0 {
+			continue
+		}
+		corr := c.Normal.Scale(depth * 0.5 / invSum)
+		if !a.Static {
+			a.Pos = a.Pos.Sub(corr.Scale(a.InvMass))
+		}
+		if !b.Static {
+			b.Pos = b.Pos.Add(corr.Scale(b.InvMass))
+		}
+	}
 	for i := range w.Bodies {
 		if w.Bodies[i].Static {
 			continue
 		}
 		w.Bodies[i].Pos = w.Bodies[i].Pos.Add(w.Bodies[i].Vel.Scale(dt))
+		w.Bodies[i].Angle += w.Bodies[i].AngVel * dt
 	}
 	return len(contacts)
+}
+
+// cross 二维叉积，结果是垂直平面的标量。
+func cross(a, b model.Vec2) float64 { return a.X*b.Y - a.Y*b.X }
+
+// velAt 是接触点速度：质心速度加角速度叉乘半径矢量。
+func velAt(b *model.Body, r model.Vec2) model.Vec2 {
+	return model.Vec2{X: b.Vel.X - b.AngVel*r.Y, Y: b.Vel.Y + b.AngVel*r.X}
+}
+
+// applyImpulse 在接触点施加冲量，同时改线速度与角速度。
+func applyImpulse(b *model.Body, imp, r model.Vec2) {
+	if b.Static {
+		return
+	}
+	b.Vel = b.Vel.Add(imp.Scale(b.InvMass))
+	b.AngVel += b.InvInertia * cross(r, imp)
 }
 
 func resolve(w *model.World, c model.Contact, restitution, friction float64) {
 	a := &w.Bodies[c.A]
 	b := &w.Bodies[c.B]
-	rv := b.Vel.Sub(a.Vel)
-	vn := rv.Dot(c.Normal)
-	if vn > 0 {
-		return
-	}
 	invSum := a.InvMass + b.InvMass
 	if invSum <= 0 {
 		return
 	}
-	jt := -(1 + restitution) * vn / invSum
-	imp := c.Normal.Scale(jt)
-	if !a.Static {
-		a.Vel = a.Vel.Sub(imp.Scale(a.InvMass))
+	// 接触点取两圆心连线上 a 的表面点。
+	p := a.Pos.Add(c.Normal.Scale(a.Radius))
+	ra := p.Sub(a.Pos)
+	rb := p.Sub(b.Pos)
+	rv := velAt(b, rb).Sub(velAt(a, ra))
+	vn := rv.Dot(c.Normal)
+	if vn > 0 {
+		return
 	}
-	if !b.Static {
-		b.Vel = b.Vel.Add(imp.Scale(b.InvMass))
-	}
+	rnA := cross(ra, c.Normal)
+	rnB := cross(rb, c.Normal)
+	kn := invSum + a.InvInertia*rnA*rnA + b.InvInertia*rnB*rnB
+	jn := -(1 + restitution) * vn / kn
+	imp := c.Normal.Scale(jn)
+	applyImpulse(a, imp.Scale(-1), ra)
+	applyImpulse(b, imp, rb)
+
 	tangent := model.Vec2{X: -c.Normal.Y, Y: c.Normal.X}
-	vt := b.Vel.Sub(a.Vel).Dot(tangent)
-	jt2 := -vt / invSum
-	maxF := friction * jt
-	if jt2 > maxF {
-		jt2 = maxF
+	rtA := cross(ra, tangent)
+	rtB := cross(rb, tangent)
+	kt := invSum + a.InvInertia*rtA*rtA + b.InvInertia*rtB*rtB
+	rv = velAt(b, rb).Sub(velAt(a, ra))
+	vt := rv.Dot(tangent)
+	jt := -vt / kt
+	maxF := friction * jn
+	if jt > maxF {
+		jt = maxF
 	}
-	if jt2 < -maxF {
-		jt2 = -maxF
+	if jt < -maxF {
+		jt = -maxF
 	}
-	imp2 := tangent.Scale(jt2)
-	if !a.Static {
-		a.Vel = a.Vel.Sub(imp2.Scale(a.InvMass))
-	}
-	if !b.Static {
-		b.Vel = b.Vel.Add(imp2.Scale(b.InvMass))
-	}
-	// 位置修正，只处理一半穿透，避免抖动
-	corr := c.Normal.Scale(c.Depth * 0.5 / invSum)
-	if !a.Static {
-		a.Pos = a.Pos.Sub(corr.Scale(a.InvMass))
-	}
-	if !b.Static {
-		b.Pos = b.Pos.Add(corr.Scale(b.InvMass))
-	}
+	imp2 := tangent.Scale(jt)
+	applyImpulse(a, imp2.Scale(-1), ra)
+	applyImpulse(b, imp2, rb)
 }
