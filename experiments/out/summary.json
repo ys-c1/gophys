@@ -1,0 +1,71 @@
+{
+  "params": {
+    "m": 1.0,
+    "k": 144.0,
+    "c": 0.4,
+    "N": 2.0,
+    "dt": 0.016666666666666666,
+    "alpha_crit": 0.2,
+    "omega_n": 12.0,
+    "period_n_frames": 31.415926535897928,
+    "onset_threshold": 0.01
+  },
+  "runs": {
+    "0.0": {
+      "side": "inside",
+      "sigma_theory": -0.2,
+      "sigma_measured": -0.16155130489731467,
+      "fit_peaks": 11,
+      "period_frames": 31.0,
+      "omega_measured": 12.161003820347588,
+      "onset_frame": null,
+      "onset_pred_theory_sigma": null,
+      "onset_pred_fitted_sigma": null,
+      "limit_cycle_amp_x": 0.00017531699999999992,
+      "limit_cycle_amp_v": 0.0065939,
+      "stick_fraction": 0.0
+    },
+    "0.1": {
+      "side": "inside",
+      "sigma_theory": -0.1,
+      "sigma_measured": -0.052241006464022584,
+      "fit_peaks": 10,
+      "period_frames": 31.0,
+      "omega_measured": 12.161003820347588,
+      "onset_frame": null,
+      "onset_pred_theory_sigma": null,
+      "onset_pred_fitted_sigma": null,
+      "limit_cycle_amp_x": 0.0007205160000000003,
+      "limit_cycle_amp_v": 0.0130533605,
+      "stick_fraction": 0.0
+    },
+    "0.5": {
+      "side": "outside",
+      "sigma_theory": 0.3,
+      "sigma_measured": 0.051578515579748505,
+      "fit_peaks": 10,
+      "period_frames": 31.0,
+      "omega_measured": 12.161003820347588,
+      "onset_frame": 82,
+      "onset_pred_theory_sigma": 42,
+      "onset_pred_fitted_sigma": 147,
+      "limit_cycle_amp_x": 0.009080051,
+      "limit_cycle_amp_v": 0.1062917985,
+      "stick_fraction": 0.18055555555555555
+    },
+    "1.0": {
+      "side": "outside",
+      "sigma_theory": 0.8,
+      "sigma_measured": 0.03195888577539012,
+      "fit_peaks": 10,
+      "period_frames": 32.0,
+      "omega_measured": 11.780972450961725,
+      "onset_frame": 52,
+      "onset_pred_theory_sigma": 32,
+      "onset_pred_fitted_sigma": 299,
+      "limit_cycle_amp_x": 0.0101111885,
+      "limit_cycle_amp_v": 0.11077255150000001,
+      "stick_fraction": 0.23333333333333334
+    }
+  }
+}
