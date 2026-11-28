@@ -9,8 +9,15 @@ import (
 )
 
 func main() {
-	if len(os.Args) < 2 || os.Args[1] != "sim" {
-		fmt.Fprintln(os.Stderr, "usage: gophys sim --steps 100 --gravity -9.8")
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "usage: gophys sim --steps 100 --gravity -9.8 | gophys tunnel")
+		os.Exit(2)
+	}
+	if os.Args[1] == "tunnel" {
+		os.Exit(runTunnel())
+	}
+	if os.Args[1] != "sim" {
+		fmt.Fprintln(os.Stderr, "usage: gophys sim --steps 100 --gravity -9.8 | gophys tunnel")
 		os.Exit(2)
 	}
 	fs := flag.NewFlagSet("sim", flag.ContinueOnError)
