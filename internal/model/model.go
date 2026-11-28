@@ -39,23 +39,35 @@ func mathSqrt(x float64) float64 {
 
 // Body 是刚体，形状取圆，半径为零表示点。
 type Body struct {
-	Pos    Vec2
-	Vel    Vec2
-	Mass   float64
+	Pos     Vec2
+	Vel     Vec2
+	Mass    float64
 	InvMass float64
-	Radius float64
-	Static bool
+	Radius  float64
+	Static  bool
 }
 
 // Contact 是一次接触。
 type Contact struct {
-	A, B     int
-	Normal   Vec2
-	Depth    float64
+	A, B   int
+	Normal Vec2
+	Depth  float64
 }
 
 // World 是世界。
 type World struct {
 	Bodies  []Body
 	Gravity Vec2
+	// AccelFn 可选：返回某刚体在给定位置的额外加速度（如弹簧/阻力）。
+	// 为 nil 时只有重力。速度 Verlet 需要力只依赖位置，故入参是位置而非速度。
+	AccelFn func(bodyIdx int, pos Vec2) Vec2
+}
+
+// AccelAt 返回刚体在指定位置受到的总加速度。
+func (w *World) AccelAt(bodyIdx int, pos Vec2) Vec2 {
+	a := w.Gravity
+	if w.AccelFn != nil {
+		a = a.Add(w.AccelFn(bodyIdx, pos))
+	}
+	return a
 }

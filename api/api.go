@@ -28,10 +28,10 @@ var (
 
 // Options 是所有可调参数的唯一入口。
 type Options struct {
-	Iterations   int     // 求解迭代次数，默认 8
-	Restitution  float64 // 恢复系数，默认 0
-	Friction     float64 // 摩擦系数，默认 0.3
-	GravityY     float64 // 重力加速度，默认 0
+	Iterations  int     // 求解迭代次数，默认 8
+	Restitution float64 // 恢复系数，默认 0
+	Friction    float64 // 摩擦系数，默认 0.3
+	GravityY    float64 // 重力加速度，默认 0
 }
 
 // DefaultOptions 返回默认参数。
