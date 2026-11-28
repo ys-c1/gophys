@@ -2,12 +2,33 @@
 package solver
 
 import (
+	"math"
+
 	"gophys/internal/collide"
 	"gophys/internal/model"
 )
 
 // Step 推进一步，返回本步产生的接触数。
 func Step(w *model.World, dt float64, iters int, restitution, friction float64) int {
+	n, _ := step(w, dt, iters, restitution, friction, 0, nil)
+	return n
+}
+
+// StepTol 与 Step 相同，但当一轮扫描中最大速度修正量低于 tol 时提前退出，
+// 返回接触数与实际执行的迭代轮数。tol 不大于零时退化为固定迭代。
+func StepTol(w *model.World, dt float64, iters int, restitution, friction, tol float64) (int, int) {
+	return step(w, dt, iters, restitution, friction, tol, nil)
+}
+
+// StepTrace 与 StepTol 相同，但记录每轮扫描的残差（最大速度修正量），
+// 供收敛公比拟合用。
+func StepTrace(w *model.World, dt float64, iters int, restitution, friction, tol float64) (int, int, []float64) {
+	var trace []float64
+	n, used := step(w, dt, iters, restitution, friction, tol, &trace)
+	return n, used, trace
+}
+
+func step(w *model.World, dt float64, iters int, restitution, friction, tol float64, trace *[]float64) (int, int) {
 	for i := range w.Bodies {
 		if w.Bodies[i].Static {
 			continue
@@ -24,9 +45,37 @@ func Step(w *model.World, dt float64, iters int, restitution, friction float64) 
 			contacts = append(contacts, c)
 		}
 	}
+	used := 0
 	for it := 0; it < iters; it++ {
+		maxDv := 0.0
 		for _, c := range contacts {
-			resolve(w, c, restitution, friction)
+			if dv := resolve(w, c, restitution, friction); dv > maxDv {
+				maxDv = dv
+			}
+		}
+		used++
+		if trace != nil {
+			*trace = append(*trace, maxDv)
+		}
+		if tol > 0 && maxDv < tol {
+			break
+		}
+	}
+	// 位置修正每步一次，只处理一半穿透，避免抖动；
+	// 不能放在迭代循环里，否则修正总量随迭代轮数翻倍。
+	for _, c := range contacts {
+		a := &w.Bodies[c.A]
+		b := &w.Bodies[c.B]
+		invSum := a.InvMass + b.InvMass
+		if invSum <= 0 {
+			continue
+		}
+		corr := c.Normal.Scale(c.Depth * 0.5 / invSum)
+		if !a.Static {
+			a.Pos = a.Pos.Sub(corr.Scale(a.InvMass))
+		}
+		if !b.Static {
+			b.Pos = b.Pos.Add(corr.Scale(b.InvMass))
 		}
 	}
 	for i := range w.Bodies {
@@ -35,20 +84,21 @@ func Step(w *model.World, dt float64, iters int, restitution, friction float64) 
 		}
 		w.Bodies[i].Pos = w.Bodies[i].Pos.Add(w.Bodies[i].Vel.Scale(dt))
 	}
-	return len(contacts)
+	return len(contacts), used
 }
 
-func resolve(w *model.World, c model.Contact, restitution, friction float64) {
+// resolve 解一次接触的速度冲量，返回本轮施加的最大速度修正量（速度单位）。
+func resolve(w *model.World, c model.Contact, restitution, friction float64) float64 {
 	a := &w.Bodies[c.A]
 	b := &w.Bodies[c.B]
 	rv := b.Vel.Sub(a.Vel)
 	vn := rv.Dot(c.Normal)
 	if vn > 0 {
-		return
+		return 0
 	}
 	invSum := a.InvMass + b.InvMass
 	if invSum <= 0 {
-		return
+		return 0
 	}
 	jt := -(1 + restitution) * vn / invSum
 	imp := c.Normal.Scale(jt)
@@ -75,12 +125,9 @@ func resolve(w *model.World, c model.Contact, restitution, friction float64) {
 	if !b.Static {
 		b.Vel = b.Vel.Add(imp2.Scale(b.InvMass))
 	}
-	// 位置修正，只处理一半穿透，避免抖动
-	corr := c.Normal.Scale(c.Depth * 0.5 / invSum)
-	if !a.Static {
-		a.Pos = a.Pos.Sub(corr.Scale(a.InvMass))
+	maxInv := a.InvMass
+	if b.InvMass > maxInv {
+		maxInv = b.InvMass
 	}
-	if !b.Static {
-		b.Pos = b.Pos.Add(corr.Scale(b.InvMass))
-	}
+	return (math.Abs(jt) + math.Abs(jt2)) * maxInv
 }
