@@ -1,1 +1,6 @@
 build/
+
+# Python analysis environment and caches (analysis/.venv is machine-specific)
+.venv/
+__pycache__/
+*.pyc
