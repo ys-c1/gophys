@@ -28,10 +28,10 @@ var (
 
 // Options 是所有可调参数的唯一入口。
 type Options struct {
-	Iterations   int     // 求解迭代次数，默认 8
-	Restitution  float64 // 恢复系数，默认 0
-	Friction     float64 // 摩擦系数，默认 0.3
-	GravityY     float64 // 重力加速度，默认 0
+	Iterations  int     // 求解迭代次数，默认 8
+	Restitution float64 // 恢复系数，默认 0
+	Friction    float64 // 摩擦系数，默认 0.3
+	GravityY    float64 // 重力加速度，默认 0
 }
 
 // DefaultOptions 返回默认参数。
@@ -68,6 +68,20 @@ func (w *World) AddBody(pos Vec2, radius, mass float64) int {
 	} else {
 		b.InvMass = 1 / mass
 	}
+	w.Bodies = append(w.Bodies, b)
+	return len(w.Bodies) - 1
+}
+
+// AddPlane 加入一个静态半平面，过 pos，外法向 n（内部为 (x-pos)·n < 0）。
+// n 会被归一化。返回其编号。
+func (w *World) AddPlane(pos Vec2, n Vec2) int {
+	l := n.Len()
+	if l > 0 {
+		n = n.Scale(1 / l)
+	} else {
+		n = Vec2{Y: 1}
+	}
+	b := Body{Pos: pos, Static: true, Shape: model.ShapePlane, Normal: n}
 	w.Bodies = append(w.Bodies, b)
 	return len(w.Bodies) - 1
 }

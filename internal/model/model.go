@@ -37,21 +37,30 @@ func mathSqrt(x float64) float64 {
 	return z
 }
 
+// 形状种类。ShapeCircle 是默认值，零值即圆，旧代码不受影响。
+const (
+	ShapeCircle = iota
+	ShapePlane
+)
+
 // Body 是刚体，形状取圆，半径为零表示点。
+// Shape 为 ShapePlane 时形状是以 Pos 为一点、Normal 为外侧法向的半平面（静态）。
 type Body struct {
-	Pos    Vec2
-	Vel    Vec2
-	Mass   float64
+	Pos     Vec2
+	Vel     Vec2
+	Mass    float64
 	InvMass float64
-	Radius float64
-	Static bool
+	Radius  float64
+	Static  bool
+	Shape   int
+	Normal  Vec2 // 仅 ShapePlane 使用，单位外法向
 }
 
 // Contact 是一次接触。
 type Contact struct {
-	A, B     int
-	Normal   Vec2
-	Depth    float64
+	A, B   int
+	Normal Vec2
+	Depth  float64
 }
 
 // World 是世界。
