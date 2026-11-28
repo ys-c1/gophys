@@ -1,0 +1,4 @@
+group,step_min_ms,step_max_ms,step_std_ms,naive_jitter,linear_jitter,linear_residual,nearest_jitter,nearest_residual,nearest_offset_max_ms,nearest_offset_rms_ms
+G1,7.5833,9.0833,0.4330,0.514718,2.225e-12,5.684e-14,1.701047,0.045185,4.5185,2.3254
+G2,6.3333,10.3333,1.1547,1.372581,2.101e-12,5.684e-14,2.777403,0.051163,5.1163,2.4177
+G3,2.0000,14.6667,3.6566,4.346519,2.065e-12,5.684e-14,5.219497,0.071955,7.1955,3.0064

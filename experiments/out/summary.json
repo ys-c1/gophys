@@ -1,0 +1,47 @@
+[
+  {
+    "group": "G1",
+    "stepMinMs": 7.5833,
+    "stepMaxMs": 9.0833,
+    "stepStdMs": 0.4330127018922191,
+    "naiveJitter": 0.5147180587899216,
+    "naiveMean": 9.992905196061587,
+    "naivePeak": 0.8998648625629357,
+    "linearJitter": 2.2254402716463335e-12,
+    "linearResidualCells": 5.684341886080802e-14,
+    "nearestJitter": 1.7010472417895142,
+    "nearestResidualCells": 0.04518501966330746,
+    "nearestMaxOffsetMs": 4.518501966329858,
+    "nearestRmsOffsetMs": 2.3254487851845336
+  },
+  {
+    "group": "G2",
+    "stepMinMs": 6.3333,
+    "stepMaxMs": 10.3333,
+    "stepStdMs": 1.1547005383792512,
+    "naiveJitter": 1.3725814901065636,
+    "naiveMean": 9.98114718949748,
+    "naivePeak": 2.3995729668422427,
+    "linearJitter": 2.1011754349209938e-12,
+    "linearResidualCells": 5.684341886080802e-14,
+    "nearestJitter": 2.777403077519274,
+    "nearestResidualCells": 0.051163452164427525,
+    "nearestMaxOffsetMs": 5.116345216442664,
+    "nearestRmsOffsetMs": 2.4177166542631428
+  },
+  {
+    "group": "G3",
+    "stepMinMs": 2,
+    "stepMaxMs": 14.6667,
+    "stepStdMs": 3.6565613273721165,
+    "naiveJitter": 4.346519490182997,
+    "naiveMean": 9.940445943302114,
+    "naivePeak": 7.598521057777816,
+    "linearJitter": 2.064845562135385e-12,
+    "linearResidualCells": 5.684341886080802e-14,
+    "nearestJitter": 5.219497179901356,
+    "nearestResidualCells": 0.07195453606024671,
+    "nearestMaxOffsetMs": 7.19545360602325,
+    "nearestRmsOffsetMs": 3.0063629543315193
+  }
+]
