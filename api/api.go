@@ -28,15 +28,17 @@ var (
 
 // Options 是所有可调参数的唯一入口。
 type Options struct {
-	Iterations   int     // 求解迭代次数，默认 8
-	Restitution  float64 // 恢复系数，默认 0
-	Friction     float64 // 摩擦系数，默认 0.3
-	GravityY     float64 // 重力加速度，默认 0
+	Iterations  int     // 求解迭代次数，默认 8
+	Restitution float64 // 恢复系数，默认 0
+	Friction    float64 // 摩擦系数，默认 0.3
+	GravityY    float64 // 重力加速度，默认 0
+	CacheFrames int     // 接触对缓存保留帧数；0 表示不缓存
+	HitWindow   int     // 命中率统计窗口（帧），默认 60（1 秒 @60Hz）
 }
 
 // DefaultOptions 返回默认参数。
 func DefaultOptions() Options {
-	return Options{Iterations: 8, Restitution: 0, Friction: 0.3, GravityY: 0}
+	return Options{Iterations: 8, Restitution: 0, Friction: 0.3, GravityY: 0, CacheFrames: 0, HitWindow: 60}
 }
 
 func (o Options) validate() error {
@@ -48,6 +50,12 @@ func (o Options) validate() error {
 	}
 	if o.Friction < 0 || o.Friction > 1 {
 		return fmt.Errorf("%w: Friction=%v", ErrBadOption, o.Friction)
+	}
+	if o.CacheFrames < 0 {
+		return fmt.Errorf("%w: CacheFrames=%d", ErrBadOption, o.CacheFrames)
+	}
+	if o.HitWindow < 0 {
+		return fmt.Errorf("%w: HitWindow=%d", ErrBadOption, o.HitWindow)
 	}
 	return nil
 }
@@ -74,8 +82,16 @@ func (w *World) AddBody(pos Vec2, radius, mass float64) int {
 
 // Step 推进一帧，返回接触数。
 func Step(w *World, opt Options, dt float64) (int, error) {
+	return StepCached(w, opt, dt, nil)
+}
+
+// StepCached 推进一帧。cache 非空时用接触对缓存做暖启动；nil 时与 Step 等价。
+func StepCached(w *World, opt Options, dt float64, cache *solver.Cache) (int, error) {
 	if err := opt.validate(); err != nil {
 		return 0, err
+	}
+	if cache != nil {
+		return solver.StepCached(&w.World, dt, opt.Iterations, opt.Friction, cache), nil
 	}
 	return solver.Step(&w.World, dt, opt.Iterations, opt.Restitution, opt.Friction), nil
 }
