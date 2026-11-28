@@ -39,19 +39,19 @@ func mathSqrt(x float64) float64 {
 
 // Body 是刚体，形状取圆，半径为零表示点。
 type Body struct {
-	Pos    Vec2
-	Vel    Vec2
-	Mass   float64
+	Pos     Vec2
+	Vel     Vec2
+	Mass    float64
 	InvMass float64
-	Radius float64
-	Static bool
+	Radius  float64
+	Static  bool
 }
 
 // Contact 是一次接触。
 type Contact struct {
-	A, B     int
-	Normal   Vec2
-	Depth    float64
+	A, B   int
+	Normal Vec2
+	Depth  float64
 }
 
 // World 是世界。
