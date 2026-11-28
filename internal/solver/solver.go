@@ -2,6 +2,9 @@
 package solver
 
 import (
+	"math"
+	"sort"
+
 	"gophys/internal/collide"
 	"gophys/internal/model"
 )
@@ -24,6 +27,7 @@ func Step(w *model.World, dt float64, iters int, restitution, friction float64) 
 			contacts = append(contacts, c)
 		}
 	}
+	contacts = orderByDepth(contacts)
 	for it := 0; it < iters; it++ {
 		for _, c := range contacts {
 			resolve(w, c, restitution, friction)
@@ -36,6 +40,37 @@ func Step(w *model.World, dt float64, iters int, restitution, friction float64) 
 		w.Bodies[i].Pos = w.Bodies[i].Pos.Add(w.Bodies[i].Vel.Scale(dt))
 	}
 	return len(contacts)
+}
+
+// orderByDepth 把接触按穿透深度从深到浅排序，让冲量沿接触链从被撞端向外
+// 传播。深度在相对容差内视为等深，等深用 (A,B) 编号兜底，保证确定性——
+// 浮点「等深不等」不会把同一链上的接触次序打乱。
+func orderByDepth(contacts []model.Contact) []model.Contact {
+	sort.SliceStable(contacts, func(i, j int) bool {
+		di, dj := contacts[i].Depth, contacts[j].Depth
+		scale := math.Max(1.0, math.Max(math.Abs(di), math.Abs(dj)))
+		if math.Abs(di-dj) > 1e-9*scale {
+			return di > dj
+		}
+		if contacts[i].A != contacts[j].A {
+			return contacts[i].A < contacts[j].A
+		}
+		return contacts[i].B < contacts[j].B
+	})
+	return contacts
+}
+
+// orderedContacts 检测世界里的全部接触并按结算次序返回，供测试核对次序。
+func orderedContacts(w *model.World) []model.Contact {
+	contacts := make([]model.Contact, 0, 16)
+	for i := 0; i < len(w.Bodies); i++ {
+		for j := i + 1; j < len(w.Bodies); j++ {
+			if c, ok := collide.Pair(&w.Bodies[i], &w.Bodies[j], i, j); ok {
+				contacts = append(contacts, c)
+			}
+		}
+	}
+	return orderByDepth(contacts)
 }
 
 func resolve(w *model.World, c model.Contact, restitution, friction float64) {
